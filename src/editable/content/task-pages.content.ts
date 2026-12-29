@@ -1,4 +1,9 @@
-import type { TaskKey } from '@/lib/site-config'
+import { getTaskConfig, type TaskKey } from '@/lib/site-config'
+
+const sectionLabels: Partial<Record<TaskKey, string>> = { listing: 'Businesses', pdf: 'Documents' }
+
+/** Reader-facing plural name for a section. */
+export const sectionLabel = (task: TaskKey) => sectionLabels[task] || getTaskConfig(task)?.label || task
 
 export type TaskPageVoice = {
   eyebrow: string
@@ -12,58 +17,58 @@ export type TaskPageVoice = {
 export const taskPageVoices = {
   article: {
     eyebrow: 'Reading desk',
-    headline: 'Long-form articles with a calmer editorial rhythm.',
-    description: 'Use this page for essays, guides, explainers, and story-led posts. The layout should feel like a publication, not a directory.',
+    headline: 'Articles',
+    description: 'Essays, guides and explainers.',
     filterLabel: 'Choose article topic',
-    secondaryNote: 'Reading surfaces need space, hierarchy, and fewer distractions.',
-    chips: ['Editorial pacing', 'Topic filters', 'Long-read friendly'],
+    secondaryNote: 'Browse by topic to find related reading.',
+    chips: ['Guides', 'Stories', 'By topic'],
   },
   classified: {
     eyebrow: 'Notice board',
-    headline: 'Fast-moving classifieds, offers, and time-sensitive posts.',
-    description: 'Classified content should feel quick to scan, practical, and action-oriented with less editorial decoration.',
+    headline: 'Classifieds',
+    description: 'Offers, notices and time-sensitive posts.',
     filterLabel: 'Filter classified category',
-    secondaryNote: 'Prioritize urgency, short summaries, and direct browsing.',
-    chips: ['Fast scan', 'Offers', 'Action cues'],
+    secondaryNote: 'Browse by topic to narrow the list.',
+    chips: ['Offers', 'Notices', 'By topic'],
   },
   sbm: {
     eyebrow: 'Saved resources',
-    headline: 'Social bookmarks arranged like curated collections.',
-    description: 'Bookmark pages should feel like shelves of useful resources, tools, references, and collections.',
+    headline: 'Bookmarks',
+    description: 'Useful links and references, saved in one place.',
     filterLabel: 'Filter collection',
-    secondaryNote: 'Curated resources need grouping and calm metadata.',
-    chips: ['Collections', 'Resources', 'Reference flow'],
+    secondaryNote: 'Browse by topic to find related links.',
+    chips: ['Links', 'References', 'By topic'],
   },
   profile: {
     eyebrow: 'People and profiles',
-    headline: 'Profiles with identity, trust, and reputation cues.',
-    description: 'Profile pages should make people, brands, and entities feel discoverable rather than buried in a generic feed.',
+    headline: 'Profiles',
+    description: 'People, brands and organisations.',
     filterLabel: 'Filter profile category',
-    secondaryNote: 'Make identity and credibility visible before the grid begins.',
-    chips: ['Identity first', 'Trust cues', 'Creator/business cards'],
+    secondaryNote: 'Browse by topic to find related profiles.',
+    chips: ['People', 'Brands', 'By topic'],
   },
   pdf: {
     eyebrow: 'Document library',
-    headline: 'PDFs and documents presented as a useful library.',
-    description: 'PDF pages should feel like downloadable guides, reports, files, and reference material instead of normal articles.',
+    headline: 'Documents',
+    description: 'Guides, brochures and reference PDFs to read online or download.',
     filterLabel: 'Filter document type',
-    secondaryNote: 'Document surfaces need archive cues, file context, and clear browsing.',
-    chips: ['Documents', 'Guides', 'Archive ready'],
+    secondaryNote: 'Browse by topic to find related documents.',
+    chips: ['Read online', 'Download', 'By topic'],
   },
   listing: {
     eyebrow: 'Business directory',
-    headline: 'Business listings built for discovery and comparison.',
-    description: 'Listing pages should behave like a directory with trust cues, metadata, and a practical search rhythm.',
+    headline: 'Businesses',
+    description: 'Contact details, addresses and photos for businesses and services.',
     filterLabel: 'Filter business category',
-    secondaryNote: 'Prioritize comparison, location, and direct action paths.',
-    chips: ['Directory', 'Compare', 'Business discovery'],
+    secondaryNote: 'Browse by topic to compare similar businesses.',
+    chips: ['Contact details', 'Photos', 'Locations'],
   },
   image: {
     eyebrow: 'Visual gallery',
-    headline: 'Image posts with a gallery-first browsing experience.',
-    description: 'Image pages should lead with visual impact, stronger cards, and a portfolio-like rhythm.',
+    headline: 'Images',
+    description: 'Photographs and galleries.',
     filterLabel: 'Filter visual category',
-    secondaryNote: 'Let images carry the page before long text does.',
-    chips: ['Gallery', 'Visual-first', 'Portfolio mood'],
+    secondaryNote: 'Browse by topic to find related images.',
+    chips: ['Photos', 'Galleries', 'By topic'],
   },
 } satisfies Record<TaskKey, TaskPageVoice>
