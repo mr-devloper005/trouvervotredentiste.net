@@ -1,17 +1,20 @@
 import type { Metadata } from 'next'
 import { SchemaJsonLd } from '@/components/seo/schema-jsonld'
-import { SITE_CONFIG, type TaskKey } from '@/lib/site-config'
+import { SITE_CONFIG } from '@/lib/site-config'
 import { buildPageMetadata } from '@/lib/seo'
-import { fetchHomeTaskFeed, fetchHomeTimeSections, type HomeTimeSection } from '@/lib/task-data'
+import { fetchPaginatedTaskPosts } from '@/lib/task-data'
+import { Ads } from '@/lib/ads'
 import { pagesContent } from '@/editable/content/pages.content'
-import type { SitePost } from '@/lib/site-connector'
 import {
   EditableHomeHero,
   EditableMagazineSplit,
   EditableTimeCollections,
+  planHome,
+  uniqueByTitle,
+  type HomeFeed,
 } from '@/editable/sections/HomeSections'
 import { EditableSiteShell } from '@/editable/shell/EditableSiteShell'
-import { Ads } from '@/lib/ads'
+
 export const revalidate = 300
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -26,20 +29,19 @@ export async function generateMetadata(): Promise<Metadata> {
   })
 }
 
-type TaskFeedItem = { task: (typeof SITE_CONFIG.tasks)[number]; posts: SitePost[] }
-
-function uniquePosts(posts: SitePost[]) {
-  return Array.from(new Map(posts.map((post) => [post.slug || post.id || post.title, post])).values())
-}
-
 export default async function HomePage() {
-  const primaryTask = (SITE_CONFIG.tasks.find((task) => task.enabled)?.key || 'article') as TaskKey
-  const primaryRoute = SITE_CONFIG.taskViews[primaryTask] || `/${primaryTask}`
-  const taskFeed: TaskFeedItem[] = await fetchHomeTaskFeed(30, { timeoutMs: 2500 })
-  const primaryPosts = uniquePosts(
-    taskFeed.find(({ task }) => task.key === primaryTask)?.posts || taskFeed.flatMap(({ posts }) => posts)
-  ).slice(0, 30)
-  const timeSections: HomeTimeSection[] = await fetchHomeTimeSections(primaryTask, { limit: 10, timeoutMs: 2500 })
+  // One request per section: the unscoped feed mixes every content type, so its
+  // newest page can contain none of the sections this site publishes.
+  const sections = await Promise.all(
+    SITE_CONFIG.tasks
+      .filter((task) => task.enabled)
+      .map(async (task): Promise<HomeFeed> => {
+        const { posts } = await fetchPaginatedTaskPosts(task.key, { limit: 100 })
+        return { task: task.key, posts: uniqueByTitle(posts) }
+      })
+  )
+  const feeds = sections.filter((feed) => feed.posts.length)
+  const { lead, rows, column, backdrop, rest } = planHome(feeds)
   const baseUrl = SITE_CONFIG.baseUrl.replace(/\/$/, '')
 
   return (
@@ -58,38 +60,11 @@ export default async function HomePage() {
             },
           }}
         />
-
-        {/* Dark hero with carousel */}
-        <EditableHomeHero
-          primaryTask={primaryTask}
-          primaryRoute={primaryRoute}
-          posts={primaryPosts}
-          timeSections={timeSections}
-        />
-
-        <div className="mx-auto max-w-[1280px] px-4 py-4">
-          <Ads slot="header" showLabel eager className="mx-auto w-full" />
-        </div>
-
-        {/* Editor's Pick + Hot Right Now */}
-        <EditableMagazineSplit
-          primaryTask={primaryTask}
-          primaryRoute={primaryRoute}
-          posts={primaryPosts}
-          timeSections={timeSections}
-        />
-
-        {/* Editor Verified + Writer CTA + Stats + Authors + Latest Posts */}
-        <EditableTimeCollections
-          primaryTask={primaryTask}
-          primaryRoute={primaryRoute}
-          posts={primaryPosts}
-          timeSections={timeSections}
-        />
-
-        <div className="mx-auto max-w-[1280px] px-4 py-4">
-          <Ads slot="sidebar" showLabel eager className="mx-auto w-full" />
-        </div>
+        <EditableHomeHero lead={lead} rows={rows} />
+        <div className="editable-container"><Ads slot="header" showLabel eager className="mx-auto mb-10 w-full" /></div>
+        <EditableMagazineSplit feeds={feeds} column={column} backdrop={backdrop} />
+        <EditableTimeCollections feeds={rest} />
+        <div className="editable-container"><Ads slot="sidebar" showLabel eager className="mx-auto mb-10 w-full" /></div>
       </main>
     </EditableSiteShell>
   )

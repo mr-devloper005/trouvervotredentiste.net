@@ -1,176 +1,96 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Menu, Moon, Search, X, User } from 'lucide-react'
+import { Menu, Search, X } from 'lucide-react'
 import { SITE_CONFIG } from '@/lib/site-config'
+import { EditableBrandMark } from '@/editable/components/EditableBrandMark'
 import { useEditableLocalAuthSession } from '@/editable/components/EditableLocalAuthForms'
-
-const LOGO_IMG = <img src="/favicon.png?v=20260413" alt={SITE_CONFIG.name} className="h-8 w-8 shrink-0 object-contain" />
+import { globalContent } from '@/editable/content/global.content'
 
 export function EditableNavbar() {
   const [open, setOpen] = useState(false)
-  const [showSearch, setShowSearch] = useState(false)
-  const pathname = usePathname()
+  const toggleRef = useRef<HTMLButtonElement>(null)
+  const pathname = usePathname() || '/'
   const { session, logout } = useEditableLocalAuthSession()
+  const links = globalContent.nav.primaryLinks
+  const submit = globalContent.nav.actions.secondary
 
-  const enabledTasks = SITE_CONFIG.tasks.filter((t) => t.enabled)
-  const listingTask = enabledTasks.find((t) => t.key === 'listing')
-  const articleTask = enabledTasks.find((t) => t.key === 'article')
+  const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`))
 
-  const navLinks = [
-    { label: 'Home', href: '/' },
-    ...(articleTask ? [{ label: 'Articles', href: articleTask.route }] : []),
-    ...(listingTask ? [{ label: 'Listings', href: listingTask.route }] : []),
-    { label: 'Contact', href: '/contact' },
-    { label: 'Create', href: '/create' },
-  ]
+  useEffect(() => {
+    if (!open) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setOpen(false)
+      toggleRef.current?.focus()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
 
   return (
-    <header className="sticky top-0 z-50 border-b border-gray-200 bg-white shadow-sm">
-      <nav className="mx-auto flex h-[64px] w-full max-w-[1280px] items-center gap-3 px-4 sm:px-6">
-        {/* Logo */}
-        <Link href="/" className="mr-3 flex shrink-0 items-center gap-2">
-          {LOGO_IMG}
-          <span className="hidden text-[17px] font-bold tracking-tight text-gray-900 sm:block">
-            {SITE_CONFIG.name}
-          </span>
+    <header className="sticky top-0 z-50 border-b border-[var(--slot4-page-text)] bg-[var(--editable-nav-bg)] text-[var(--editable-nav-text)]">
+      <nav aria-label="Main" className="editable-container flex h-16 items-center gap-6">
+        <Link href="/" className="flex min-w-0 items-center gap-3">
+          <EditableBrandMark />
+          <span className="editable-display truncate text-xl">{SITE_CONFIG.name}</span>
         </Link>
 
-        {/* Desktop nav */}
-        <div className="hidden items-center gap-0.5 lg:flex">
-          {navLinks.map((item) => {
-            const active = item.href === '/' ? pathname === '/' : pathname === item.href || pathname.startsWith(`${item.href}/`)
-            return (
-              <Link
-                key={item.href + item.label}
-                href={item.href}
-                className={`rounded px-3 py-1.5 text-sm font-medium transition ${
-                  active ? 'bg-gray-100 font-semibold text-gray-900' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                }`}
-              >
-                {item.label}
-              </Link>
-            )
-          })}
+        <div className="ml-auto hidden items-center gap-6 lg:flex">
+          {links.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={isActive(item.href) ? 'page' : undefined}
+              className="border-b border-transparent py-1 text-[15px] hover:border-current aria-[current]:border-current"
+            >
+              {item.label}
+            </Link>
+          ))}
         </div>
 
-        {/* Right side */}
-        <div className="ml-auto flex items-center gap-2">
-          {/* Search */}
-          {showSearch ? (
-            <form
-              action="/search"
-              className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5"
-            >
-              <Search className="h-3.5 w-3.5 shrink-0 text-gray-400" />
-              <input
-                name="q"
-                type="search"
-                placeholder="Search…"
-                autoFocus
-                className="w-32 bg-transparent text-sm outline-none"
-              />
-              <button type="button" onClick={() => setShowSearch(false)} aria-label="Close search">
-                <X className="h-3.5 w-3.5 text-gray-400" />
-              </button>
-            </form>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowSearch(true)}
-              className="flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-500 transition hover:border-gray-300 hover:text-gray-700"
-              aria-label="Search"
-            >
-              <Search className="h-4 w-4" />
-              <span className="hidden sm:inline">Search</span>
-              <kbd className="hidden rounded border border-gray-200 bg-gray-100 px-1 py-0.5 text-[10px] font-mono leading-none sm:inline">
-                Ctrl K
-              </kbd>
-            </button>
-          )}
-
-          {/* Dark mode toggle (UI only) */}
-          <button
-            type="button"
-            className="rounded-lg p-1.5 text-gray-500 transition hover:bg-gray-100 hover:text-gray-700"
-            aria-label="Toggle dark mode"
-          >
-            <Moon className="h-5 w-5" />
-          </button>
-
-          {/* User / auth */}
+        <div className="ml-auto flex shrink-0 items-center gap-1 lg:ml-0 lg:gap-4">
+          <Link href="/search" aria-label="Search" className="flex h-11 w-11 items-center justify-center hover:bg-[var(--slot4-panel-bg)]">
+            <Search className="h-5 w-5" aria-hidden="true" />
+          </Link>
           {session ? (
-            <button
-              type="button"
-              onClick={logout}
-              className="rounded-lg p-1.5 text-gray-500 transition hover:bg-gray-100 hover:text-gray-700"
-              aria-label="Logout"
-            >
-              <User className="h-5 w-5" />
-            </button>
+            <button type="button" onClick={logout} className="hidden cursor-pointer text-[15px] underline-offset-4 hover:underline lg:block">Log out</button>
           ) : (
-            <Link
-              href="/login"
-              className="rounded-lg p-1.5 text-gray-500 transition hover:bg-gray-100 hover:text-gray-700"
-              aria-label="Login"
-            >
-              <User className="h-5 w-5" />
-            </Link>
+            <Link href="/login" className="hidden text-[15px] underline-offset-4 hover:underline lg:block">Log in</Link>
           )}
-
-          {/* Mobile hamburger */}
+          <Link href={submit.href} className="editable-btn hidden lg:inline-flex">{submit.label}</Link>
           <button
+            ref={toggleRef}
             type="button"
-            onClick={() => setOpen((v) => !v)}
-            className="rounded-lg p-1.5 text-gray-500 transition hover:bg-gray-100 lg:hidden"
-            aria-label="Toggle menu"
+            onClick={() => setOpen((value) => !value)}
+            aria-expanded={open}
+            aria-controls="site-menu"
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            className="flex h-11 w-11 cursor-pointer items-center justify-center hover:bg-[var(--slot4-panel-bg)] lg:hidden"
           >
-            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {open ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
           </button>
         </div>
       </nav>
 
-      {/* Mobile drawer */}
       {open ? (
-        <div className="border-t border-gray-100 bg-white px-4 py-4 lg:hidden">
-          <form
-            action="/search"
-            className="mb-4 flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2"
-          >
-            <Search className="h-4 w-4 shrink-0 text-gray-400" />
-            <input name="q" type="search" placeholder="Search…" className="flex-1 bg-transparent text-sm outline-none" />
-          </form>
-          <div className="grid gap-0.5">
-            {[
-              ...navLinks,
-              ...(session ? [] : [{ label: 'Login', href: '/login' }]),
-            ].map((item) => {
-              const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href)
-              return (
-                <Link
-                  key={item.href + item.label}
-                  href={item.href}
-                  onClick={() => setOpen(false)}
-                  className={`rounded px-3 py-2.5 text-sm font-medium ${
-                    active ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-50'
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              )
-            })}
-            {session && (
-              <button
-                type="button"
-                onClick={() => { logout(); setOpen(false) }}
-                className="rounded px-3 py-2.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50"
-              >
-                Logout
-              </button>
-            )}
-          </div>
+        <div id="site-menu" className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-y border-[var(--slot4-page-text)] bg-[var(--slot4-page-bg)] lg:hidden">
+          {[...links, submit, ...(session ? [] : [{ label: 'Log in', href: '/login' }])].map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={() => setOpen(false)}
+              aria-current={isActive(item.href) ? 'page' : undefined}
+              className="editable-display block border-b border-[var(--editable-border)] py-3 text-center text-lg hover:bg-[var(--slot4-panel-bg)] aria-[current]:bg-[var(--slot4-panel-bg)]"
+            >
+              {item.label}
+            </Link>
+          ))}
+          {session ? (
+            <button type="button" onClick={() => { logout(); setOpen(false) }} className="block w-full cursor-pointer py-3 text-center text-lg hover:bg-[var(--slot4-panel-bg)]">Log out</button>
+          ) : null}
         </div>
       ) : null}
     </header>
